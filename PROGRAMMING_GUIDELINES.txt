@@ -1,0 +1,86 @@
+GUIA DE CODIGO LIMPIO, MODULARIDAD Y REUTILIZACION
+==================================================
+
+Proposito
+---------
+Usa estas pautas como checklist antes de implementar o revisar cambios. Son
+criterios practicos, no reglas rigidas: aplica lo que ayude al requisito y
+respeta primero las convenciones y arquitectura existentes en el proyecto.
+
+Checklist
+---------
+1. Entiende el comportamiento esperado y los limites de la tarea antes de
+   editar. Prioriza que la solucion sea correcta y no cambie comportamiento
+   ajeno al pedido.
+
+2. Prefiere la solucion mas sencilla que sea clara y suficiente. No optimices
+   por intuicion: mide antes de cambiar algoritmos por rendimiento. No asumas
+   que una forma mas corta de escribir codigo es automaticamente mas eficiente.
+
+3. Usa nombres que comuniquen intencion y mantén formato, estilo y terminologia
+   consistentes con el repositorio. La claridad importa mas que la brevedad.
+
+4. Da a cada funcion o modulo una responsabilidad cohesiva y una interfaz
+   comprensible. Divide una unidad cuando tenga responsabilidades distintas,
+   acoplamiento innecesario o sea dificil de entender, probar o cambiar; no por
+   alcanzar un numero arbitrario de lineas.
+
+5. En los limites entre modulos, expone solo lo que otros necesitan y oculta
+   los detalles internos. Prefiere interfaces explicitas y dependencias
+   limitadas; apunta a alta cohesion y bajo acoplamiento.
+
+6. Descompone problemas grandes en partes con responsabilidades claras y
+   verifica que sus interfaces encajen. Evita tanto un bloque monolitico como
+   una fragmentacion excesiva: cada modulo y cada interfaz tambien tienen un
+   coste de comprension y mantenimiento.
+
+7. Reutiliza una funcion o componente cuando exista una necesidad compartida,
+   repeticion real o un concepto estable. Antes de crear una abstraccion
+   generica, confirma que resuelve mas de un caso concreto. Ejemplo: centraliza
+   una regla repetida; no crees un framework para una unica llamada sencilla.
+
+8. Revisa si el proyecto ya ofrece una funcion, componente o biblioteca
+   adecuada antes de duplicarla. Comprueba su compatibilidad, dependencias y
+   mantenimiento; registra nuevas dependencias segun las convenciones del
+   proyecto.
+
+9. Mantén una sola fuente para cada regla o configuracion que deba ser
+   consistente; evita copias que puedan divergir. No almacenes secretos en
+   codigo fuente ni en ejemplos compartidos.
+
+10. Pasa a una funcion o modulo solo los datos que necesita. Mantén el flujo de
+    ejecucion legible, evita anidamiento y efectos laterales innecesarios, y
+    comunica los errores de forma explicita.
+
+11. Comenta el motivo de una decision o una limitacion no obvia, no repitas lo
+    que el codigo ya expresa. Documenta interfaces y componentes reutilizables
+    con sus entradas, salidas, dependencias y ejemplos utiles.
+
+12. Prueba el comportamiento a traves de la interfaz publica del modulo cuando
+    sea posible. Añade pruebas enfocadas en el comportamiento cambiado, los
+    limites relevantes y las regresiones; ejecuta las comprobaciones adecuadas
+    antes de dar el cambio por terminado.
+
+13. Usa recursion solo si encaja naturalmente con el problema. Define y prueba
+    un caso base, verifica que cada llamada avance hacia la terminacion y
+    considera el coste de pila; la iteracion puede ser mas adecuada.
+
+14. Al terminar, revisa el diff para detectar duplicacion, codigo muerto,
+    complejidad o cambios fuera de alcance. Refactoriza incrementalmente y
+    conserva el comportamiento que no se pidio cambiar.
+
+Fuentes consultadas
+-------------------
+Estas reglas son una sintesis original de principios comunes; no reproducen
+textos ni ejemplos de las fuentes.
+
+- freeCodeCamp Espanol, "Como escribir codigo limpio":
+  https://www.freecodecamp.org/espanol/news/como-escribir-codigo-limpio-consejos-y-mejores-practicas-manual-completo/
+- KeepCoding, "Mejores practicas en programacion limpia":
+  https://keepcoding.io/blog/mejores-practicas-en-programacion-limpia/
+- Tema 28, "Programacion modular. Diseno de funciones: recursividad. Librerias":
+  https://cdn.website-editor.net/a521e7378eaf452c9af12c6f4ca8de19/files/uploaded/TEMA%252028%2520-%2520PROGRAMACI%25C3%2593N%2520MODULAR.pdf
+- KeepCoding, "Que es la programacion modular y como funciona":
+  https://keepcoding.io/blog/que-es-la-programacion-modular-y-como-funciona/
+- AnthonCode, "Cuando y como se emplea la reutilizacion de componentes":
+  https://anthoncode.com/cuando-y-como-se-emplea-la-reutilizacion-de-componentes-en-programacion/
