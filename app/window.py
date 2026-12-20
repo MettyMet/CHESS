@@ -1,17 +1,21 @@
-# pyrefly: ignore [missing-import]
 import pygame
-import const
-pygame.init()
+from .const import HEIGHT_WINDOW, WIDTH_WINDOW
 
 
-screen = pygame.display.set_mode((const.WIDTH_WINDOW, const.HEIGHT_WINDOW))
-pygame.display.set_caption("CHESS")
-run = True
-while run:
+def main() -> None:
+    pygame.init()
 
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            run = False
+    screen = pygame.display.set_mode((WIDTH_WINDOW, HEIGHT_WINDOW))
+    pygame.display.set_caption("CHESS")
+
+    running = True
+    while running:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+
+    pygame.quit()
 
 
-pygame.quit()
+if __name__ == "__main__":
+    main()
