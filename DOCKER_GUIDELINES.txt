@@ -1,0 +1,144 @@
+GUIA PRACTICA DE DOCKER
+=======================
+
+Proposito
+---------
+Usa esta guia al crear, revisar o depurar Dockerfiles, imagenes, contenedores,
+redes, volumenes o archivos Compose. No agregues Docker a un proyecto si no lo
+requiere la tarea. Sigue primero las convenciones del repositorio y confirma
+los comandos con la version instalada de Docker cuando sea necesario.
+
+Conceptos y ciclo de vida
+------------------------
+- Una imagen es una plantilla con capas para crear contenedores; un contenedor
+  es una instancia creada a partir de una imagen. Los cambios dentro de la capa
+  escribible del contenedor no son almacenamiento persistente.
+- Elige imagenes oficiales o de confianza y usa etiquetas explicitas. Evita
+  `latest` cuando se necesite una compilacion repetible; para reproducibilidad
+  estricta, considera fijar el digest. Recuerda que las etiquetas pueden
+  cambiar.
+- `docker run` descarga la imagen si falta, crea un contenedor nuevo y lo
+  inicia. Usa `docker start` para iniciar un contenedor que ya existe; repetir
+  `docker run` crea otra instancia.
+- Inspecciona antes de limpiar: `docker ps -a`, `docker image ls`,
+  `docker logs -f NOMBRE` y `docker inspect NOMBRE` ayudan a ver estado,
+  imagen, puertos, configuracion y errores.
+- Distingue `docker stop` (detener), `docker rm` (eliminar contenedor),
+  `docker image rm` (eliminar imagen) y `docker run --rm` (eliminar un
+  contenedor desechable al salir). No elimines datos persistentes sin revisar
+  primero sus volumenes.
+
+Dockerfile e imagenes
+---------------------
+- Antes de crear un Dockerfile, identifica el comando de inicio real, las
+  dependencias, los archivos necesarios, los puertos y la configuracion que
+  consume la aplicacion.
+- Usa instrucciones con proposito claro: `FROM` elige la imagen base,
+  `WORKDIR` fija el directorio, `COPY` incorpora archivos del contexto,
+  `RUN` ejecuta acciones durante la construccion, `EXPOSE` documenta un
+  puerto y `CMD` define el comando predeterminado al iniciar el contenedor.
+- `EXPOSE` no publica el puerto en el host. La publicacion se configura al
+  ejecutar el contenedor o en Compose.
+- Mantén pequeño el contexto de construccion con `.dockerignore`; no incluyas
+  `.git`, entornos virtuales, caches, artefactos, archivos locales ni secretos
+  que la imagen no necesite.
+- Aprovecha la cache de capas: copia primero los manifiestos de dependencias,
+  instala dependencias y luego copia el codigo que cambia con frecuencia,
+  cuando el ecosistema del proyecto lo permita.
+- Construye con un nombre y una etiqueta explicita, por ejemplo:
+  `docker build -t mi-app:dev .`
+- No incluyas contrasenas, tokens ni claves en el Dockerfile, en la imagen ni
+  en el repositorio. Usa configuracion externa y el mecanismo de secretos
+  apropiado para el entorno.
+- Prefiere imagenes base confiables y de tamano razonable; ejecuta como usuario
+  no privilegiado cuando sea compatible. Usa compilaciones multi-stage cuando
+  reduzcan de forma justificada el contenido de produccion.
+
+Redes y puertos
+---------------
+- En Compose, los servicios se conectan por defecto a una red del proyecto y
+  pueden encontrarse por su nombre de servicio. Usa ese nombre y el puerto
+  interno del contenedor para conexiones entre servicios; `localhost` dentro
+  de un contenedor se refiere a ese mismo contenedor, no a otro servicio.
+- No necesitas `links` para el descubrimiento normal entre servicios de
+  Compose. Prefiere la red y el DNS de servicio que Compose configura.
+- En `ports`, el formato habitual es `PUERTO_HOST:PUERTO_CONTENEDOR`. Publica
+  solo los puertos necesarios. En desarrollo local, limita el acceso al host
+  con `127.0.0.1:PUERTO_HOST:PUERTO_CONTENEDOR` cuando no deba ser accesible
+  desde otras maquinas.
+- No publiques una base de datos al host si la aplicacion puede conectarse a
+  ella por la red interna. Publicar puertos puede exponer el servicio fuera de
+  la maquina.
+- No dependas de direcciones IP asignadas a contenedores: pueden cambiar al
+  recrearlos. Usa nombres de servicio y contempla reconexion ante reinicios.
+
+Docker Compose
+--------------
+- Usa el comando actual `docker compose` y un archivo Compose en YAML para
+  declarar servicios, imagenes o builds, puertos, variables, volumenes y redes.
+- El campo superior `version` es obsoleto en Compose moderno; normalmente no
+  hace falta incluirlo. Verifica compatibilidad con la version instalada.
+- `docker compose up --build` construye si hace falta e inicia el conjunto;
+  agrega `-d` para ejecutarlo en segundo plano. `docker compose logs -f`
+  permite seguir los registros.
+- Compose crea una red por defecto y permite que los servicios se encuentren
+  entre si por nombre. Agrega redes personalizadas solo si resuelven una
+  necesidad concreta de aislamiento o topologia.
+- `depends_on` controla el orden de creacion, pero no garantiza por si solo que
+  una base de datos ya este lista para aceptar conexiones. Usa comprobaciones de
+  salud y reintentos de la aplicacion cuando la disponibilidad importe.
+- `docker compose down` elimina contenedores y redes del proyecto por defecto;
+  no elimina los volumenes nombrados por defecto. `docker compose down -v`
+  tambien elimina volumenes y puede borrar datos: usalo solo con intencion y
+  despues de confirmar que los datos pueden descartarse o estan respaldados.
+- No supongas que `down` elimina imagenes: para ello se requiere una opcion de
+  eliminacion de imagenes explicita. Revisa la ayuda de la version instalada.
+
+Persistencia y entornos
+-----------------------
+- Usa volumen nombrado para datos que deben sobrevivir a la recreacion del
+  contenedor, por ejemplo los datos de una base de datos.
+- Usa un bind mount cuando el proceso de desarrollo necesite leer y guardar
+  codigo del host dentro del contenedor, por ejemplo para recarga en caliente.
+  Los bind mounts dependen de rutas y permisos del host.
+- Un volumen anonimo puede no ser facil de referenciar posteriormente; no lo
+  confundas con una estrategia de backup.
+- Separa configuracion de desarrollo y produccion. Bind mounts y recarga en
+  caliente suelen pertenecer al entorno de desarrollo; produccion normalmente
+  ejecuta una imagen construida con el codigo que se va a desplegar.
+- Mantiene credenciales fuera del control de versiones. Un `.env` local no es
+  una caja fuerte: excluyelo del repositorio si contiene valores sensibles y
+  no lo incorpores a la imagen.
+- Documenta como levantar, inspeccionar y detener el entorno, y que datos se
+  conservan o se borran al limpiar.
+
+Lista de verificacion
+---------------------
+1. Confirma la version de Docker/Compose y los requisitos de la aplicacion.
+2. Usa una imagen base confiable y una etiqueta deliberada.
+3. Reduce el contexto y evita copiar secretos o archivos locales innecesarios.
+4. Verifica que el comando de inicio, las rutas y los puertos sean correctos.
+5. Comprueba la comunicacion entre servicios por nombre y puerto interno.
+6. Publica solo lo necesario y limita puertos locales a loopback cuando aplique.
+7. Elige volumen nombrado para persistencia y bind mount para codigo de
+   desarrollo cuando corresponda.
+8. Revisa los logs y el estado de los servicios antes de cambiar configuracion.
+9. Antes de ejecutar `down -v`, confirma el impacto sobre los datos.
+10. Valida el archivo con `docker compose config` y prueba el flujo documentado.
+
+Fuente
+------
+Guia sintetizada a partir de la transcripcion compartida por el usuario del
+curso de HolaMundo, junto con documentacion oficial actual de Docker. La
+transcripcion es automatica y contiene errores de reconocimiento; se normalizan
+los nombres y se corrigen las instrucciones obsoletas, sin copiar el guion.
+
+Video:
+https://www.youtube.com/watch?v=4Dko5W96WHg
+
+Documentacion oficial consultada:
+https://docs.docker.com/reference/compose-file/version-and-name/
+https://docs.docker.com/compose/how-tos/networking/
+https://docs.docker.com/reference/cli/docker/compose/down/
+https://docs.docker.com/engine/network/port-publishing/
+https://docs.docker.com/engine/storage/volumes/
