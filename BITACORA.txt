@@ -1,0 +1,33 @@
+BITACORA DE CAMBIOS
+===================
+Registro de lo realizado en cada entrega. Se aplican las pautas de
+PROGRAMMING_GUIDELINES.txt: cambios acotados, una sola fuente para cada regla,
+nombres que comunican intencion y verificacion del comportamiento.
+
+2026-12-20 - comprobar la casilla
+---------------------------------
+Objetivo: saber que casilla del tablero esta bajo el cursor.
+
+- app/board.py
+  - Extraida board_rect(surface) como unica fuente del rectangulo del tablero;
+    draw_board la reutiliza en lugar de repetir el calculo.
+  - Agregada square_at(surface, position): convierte una posicion de pantalla en
+    un Square o None si el cursor esta fuera del tablero.
+- app/panel.py (nuevo)
+  - draw_info_panel(surface, square): panel lateral con la notacion de la
+    casilla y su color; muestra "-" cuando no hay casilla.
+  - Fuente cacheada con lru_cache y colores tomados de board.py.
+- app/window.py
+  - El bucle principal dibuja el tablero y el panel con la casilla bajo el
+    mouse (pygame.mouse.get_pos()).
+- .pyc de __pycache__ dejado de rastrear: .gitignore ya lo excluye y no debe
+  versionarse.
+
+Verificacion:
+- Prueba headless con pygame (SDL_VIDEODRIVER=dummy): centro -> E4,
+  esquina inferior izquierda -> A1, esquina superior derecha -> H8,
+  fuera del tablero -> None; E4 blanca y A1 negra; el panel se dibuja con y
+  sin casilla.
+
+Pendiente / siguiente paso:
+- Seleccion de casilla con clic y estado de la partida.
