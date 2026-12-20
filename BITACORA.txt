@@ -4,6 +4,198 @@ Registro de lo realizado en cada entrega. Se aplican las pautas de
 PROGRAMMING_GUIDELINES.txt: cambios acotados, una sola fuente para cada regla,
 nombres que comunican intencion y verificacion del comportamiento.
 
+2026-12-20 - enroque bloqueado por linea de movimiento enemiga
+--------------------------------------------------------------
+Objetivo: ampliar la regla 1: no se puede enrocar mientras haya una pieza
+enemiga cuya linea de movimiento pase por una casilla entre el rey y la
+torre; al desaparecer esa amenaza el enroque vuelve a estar disponible.
+
+- app/rules.py
+  - castling_moves calcula las casillas entre rey y torre y descarta el
+    enroque si alguna esta atacada por el color contrario (is_attacked).
+  - Se mantiene la comprobacion de destino seguro y de derechos/camino.
+- app/moves.py sin cambios (se reutiliza is_attacked).
+
+Verificacion:
+- Pruebas headless: bloqueo del enroque corto por torre F8, alfil H3,
+  caballo H2, peon G2 o dama G8 atacando F1/G1; bloqueo del largo por
+  torre D8/C8/B8 y alfil A4 sobre B1/C1/D1; atacante en A8 no bloquea;
+  un peon propio en F2 corta la linea y permite enrocar; pieza propia en F3
+  no impide; negras igual (torre en F1 bloquea, peon en F7 corta la linea).
+  Integracion en Game: torre negra F8 sale a A8, el rey blanco recupera G1
+  y el enroque mueve rey y torre; con F1 atacada el rey solo ve D1/D2/E2.
+
+Pendiente / siguiente paso:
+- Nada nuevo.
+
+2026-12-20 - reglas de enroque y empate por 50 movimientos
+----------------------------------------------------------
+Objetivo: archivo de reglas con una funcion por regla.
+
+- app/rules.py (nuevo, en ingles)
+  - Regla 1: castling_moves(position, king_origin, castling_rights)
+    devuelve los enroques posibles (Castling con rey y torre de origen y
+    destino): rey y torre sin mover (derecho vigente), camino vacio entre
+    ambos, rey colocado dos casillas hacia la torre y torre junto al rey.
+    Se descarta si el rey queda en jaque tras el enroque.
+  - Regla 2: fifty_move_draw(non_pawn_moves): empate al llegar a 50
+    movimientos de piezas que no son peones.
+  - initial_castling_rights/update_castling_rights: derechos de enroque
+    (se pierden al mover rey o torre o al cambiar una esquina de torre).
+  - KING_HOMES/ROOK_HOMES como unica fuente de las casillas iniciales.
+- app/moves.py
+  - step() pasa a ser publica para reutilizar la geometria en rules.py.
+- app/game.py
+  - Game guarda castling_rights, non_pawn_moves y draw; al seleccionar al
+    rey suma los destinos de enroque y al moverlos mueve torre y rey.
+    Los movimientos de peon reinician el contador; los demas suman 1;
+    al llegar a 50 la partida queda en empate y se ignoran los clics.
+- app/panel.py / app/window.py
+  - El panel muestra DRAW cuando la partida termino en empate.
+
+Verificacion:
+- Pruebas headless: enroque corto y largo de ambos colores (E1->G1/H1->F1,
+  E1->C1/A1->D1, E8->C8/A8->D8, E8->G8/H8->F8); bloqueo por piezas en F1,
+  B1 o C1; derechos perdidos; sin torre en la esquina; enroque que dejaria
+  al rey en jaque rechazado; actualizacion de derechos por rey, torre y
+  captura en esquina; en Game: enroque mueve ambas piezas y cambia turno,
+  y tras mover torre o rey (aunque vuelvan) ya no se enroca; empate al
+  movimiento 50 sin peones (49 todavia no), clic ignorado tras el empate,
+  peon reinicia el contador; render del enroque disponible y panel con DRAW.
+
+Pendiente / siguiente paso:
+- Capturas/zugzwang no incluidos en la regla de 50 movimientos (solo se
+  reinicia con peon segun lo pedido); el enroque no prohibe pasar por una
+  casilla atacada (solo se exige destino seguro), segun la regla pedida.
+
+2026-12-20 - jaque y respuestas obligatorias
+--------------------------------------------
+Objetivo: marcar en rojo la casilla del rey amenazado y permitir solo
+jugadas que resuelvan el jaque (comer al atacante, cubrir o mover al rey).
+
+- app/moves.py
+  - is_attacked(position, target, by_color): detecta ataques de peones,
+    caballos, rey y piezas deslizantes con bloqueo.
+  - king_square(position, color) e in_check(position, color).
+  - legal_moves separa la generacion pseudo-legal (_pseudo_moves) y luego
+    descarta todo destino que deje al rey propio en jaque, simulando la
+    jugada sobre una copia de la posicion.
+- app/highlight.py
+  - draw_check(surface, square): superposicion roja para el rey en jaque.
+- app/game.py
+  - checked_kings(): casillas de los reyes amenazados de cualquier color.
+- app/window.py
+  - Pinta en rojo las casillas devueltas por checked_kings() (bajo la
+    pieza, despues de seleccion/destinos).
+
+Verificacion:
+- Pruebas headless: ataques de peon (ambos colores), caballo, rey, torre,
+  alfil, dama y bloqueo por peon; torre que bloquea en E2 o captura en E8;
+  jaque doble (solo se mueve el rey); rey no puede ir a casilla atacada
+  (rey enemigo, peon, casilla capturable); peon captura al caballo que da
+  jaque; mate del loco por Game: checked_kings() == {E1} y ninguna pieza
+  blanca con movimientos; flujos de bloqueo, captura y salida del jaque
+  limpian el jaque y cambian turno; Qxe5+ resalta E8; pixel rojo verificado
+  y captura visual del tablero revisada.
+
+Pendiente / siguiente paso:
+- Detectar jaque mate/tablas y bloquear el juego al terminar.
+
+2026-12-20 - mover piezas y turnos
+----------------------------------
+Objetivo: mover la pieza a una casilla valida y alternar el color que puede
+jugar; tras mover una pieza del color en turno, no se puede mover otra de ese
+mismo color hasta que mueva el otro.
+
+- app/game.py (nuevo)
+  - initial_position() (movida desde window.py) y Game: posicion, turno,
+    pieza seleccionada y destinos.
+  - Game.click(square): si la casilla es un destino mueve la pieza (y captura
+    si habia una enemiga), limpia la seleccion y cambia el turno; si es una
+    pieza del color en turno la selecciona; si no, limpia la seleccion.
+  - Solo se pueden seleccionar piezas del color en turno.
+- app/squares.py
+  - SquareColor.opponent para alternar el turno en un solo lugar.
+- app/panel.py
+  - draw_info_panel acepta turn opcional y muestra "TURN" con el color que
+    le toca mover.
+- app/window.py
+  - Usa Game; los clics pasan a game.click(). Sin estado de juego propio.
+
+Verificacion:
+- Pruebas headless: peon E2 -> E4 y turno a negro; piezas blancas no se
+  seleccionan con turno negro; caballo G8 -> F6 y turno a blanco; cambiar de
+  pieza propia antes de mover; tocar pieza enemiga o casilla vacia limpia;
+  captura E4xd5 reemplaza la pieza enemiga; render y panel ("TURN BLACK")
+  revisados visualmente.
+
+Pendiente / siguiente paso:
+- Reglas de jaque, enroque, al paso y promocion.
+
+2026-12-20 - casillas a las que puede moverse una pieza
+------------------------------------------------------
+Objetivo: al tocar una pieza mostrar sus casillas de destino y cambiar de
+seleccion al tocar otra.
+
+- app/moves.py (nuevo)
+  - legal_moves(position, origin) devuelve las casillas a las que puede ir la
+    pieza: peon (avance 1, 2 desde su fila inicial, captura en diagonal),
+    caballo y rey (saltos), alfil, torre y dama (deslizamiento con bloqueo).
+  - Las piezas propias bloquean; las enemigas se pueden capturar.
+  - Sin enroque, al paso ni promocion todavia.
+- app/highlight.py (nuevo)
+  - draw_destinations y draw_selected: pintan superposiciones translucidas
+    sobre las casillas (verde destinos, amarillo seleccion). No conoce reglas.
+- app/pieces.py
+  - draw_pieces recibe ahora position (Square -> (Piece, SquareColor)), la
+    misma forma que usa el estado y moves.py.
+- app/window.py
+  - initial_position() reemplaza a initial_pieces() y devuelve el mapa.
+  - _select() cambia la pieza seleccionada (o limpia al tocar una casilla
+    vacia o fuera del tablero) y recalcula sus destinos; nunca mezcla los de
+    la pieza anterior.
+  - El bucle atiende MOUSEBUTTONDOWN (boton izquierdo) y pinta tablero,
+    destinos, seleccion, piezas y panel.
+
+Verificacion:
+- Pruebas headless: posicion inicial (32 piezas); peon E2 -> E3/E4 y E7 ->
+  E5/E6; caballo B1 -> A3/C3; piezas bloqueadas sin destinos; dama/alfil/
+  torre/rey/caballo en E4 -> 27/13/14/8/8; limites del tablero (A1); bloqueo
+  y captura en deslizamiento; captura y bloqueo de peon; cambio de seleccion
+  B1 -> G1 con destinos disjuntos; tocar casilla vacia limpia seleccion;
+  el resaltado modifica los pixeles y el render se reviso visualmente.
+
+Pendiente / siguiente paso:
+- Mover la pieza al tocar una casilla resaltada, turnos y capturas.
+
+2026-12-20 - pintar las piezas
+-------------------------------
+Objetivo: dibujar las piezas en el tablero como letras (solo pintura, sin
+reglas de juego).
+
+- app/board.py
+  - Agregada square_rect(surface, square): rectangulo en pantalla de una
+    casilla; mantiene en board.py la unica fuente de la geometria.
+- app/pieces.py (nuevo, en ingles)
+  - Enum Piece con las letras: PAWN="P", BISHOP="A", KNIGHT="C", QUEEN="D",
+    KING="R", ROOK="T".
+  - draw_piece(surface, square, piece, color): pinta la letra centrada en la
+    casilla, con contorno de color contrario para que se lea en casillas
+    claras y oscuras.
+  - draw_pieces(surface, pieces): recorre (square, piece, color) y delega en
+    draw_piece. El modulo no conoce reglas del juego.
+- app/window.py
+  - initial_pieces() arma la posicion inicial para poder ver las piezas.
+  - El bucle principal pinta tablero, piezas y panel.
+
+Verificacion:
+- Prueba headless: 32 piezas colocadas y dentro del tablero; esquinas A1, H8,
+  A8, H1 mapean a las esquinas reales; square_at(square_rect(E4).center) == E4;
+  letras P A C D R T; dibujo de pieza blanca y negra sin errores.
+
+Pendiente / siguiente paso:
+- Seleccion de casilla con clic y estado de la partida.
+
 2026-12-20 - comprobar la casilla
 ---------------------------------
 Objetivo: saber que casilla del tablero esta bajo el cursor.

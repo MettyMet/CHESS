@@ -40,6 +40,19 @@ def draw_board(surface: pygame.Surface) -> None:
             pygame.draw.rect(surface, color, square_rect)
 
 
+def square_rect(surface: pygame.Surface, square: Square) -> pygame.Rect:
+    rect = board_rect(surface)
+    tile_size = rect.width // BOARD_DIMENSION
+    column = FILES.index(square.file)
+    row = BOARD_DIMENSION - square.rank
+    return pygame.Rect(
+        rect.x + column * tile_size,
+        rect.y + row * tile_size,
+        tile_size,
+        tile_size,
+    )
+
+
 def square_at(surface: pygame.Surface, position: tuple[int, int]) -> Square | None:
     rect = board_rect(surface)
     if not rect.collidepoint(position):

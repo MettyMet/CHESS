@@ -10,6 +10,12 @@ class SquareColor(Enum):
     BLACK = "black"
     WHITE = "white"
 
+    @property
+    def opponent(self) -> "SquareColor":
+        if self is SquareColor.WHITE:
+            return SquareColor.BLACK
+        return SquareColor.WHITE
+
 
 @dataclass(frozen=True, slots=True)
 class Square:

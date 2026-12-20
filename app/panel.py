@@ -9,6 +9,7 @@ from .squares import Square, SquareColor
 PANEL_BACKGROUND = (32, 32, 32)
 PANEL_BORDER = (200, 200, 200)
 PANEL_TEXT = (240, 240, 240)
+PANEL_ALERT = (255, 130, 120)
 PANEL_MARGIN = 8
 
 
@@ -28,7 +29,12 @@ def _panel_rect(surface: pygame.Surface) -> pygame.Rect:
     )
 
 
-def draw_info_panel(surface: pygame.Surface, square: Square | None) -> None:
+def draw_info_panel(
+    surface: pygame.Surface,
+    square: Square | None,
+    turn: SquareColor | None = None,
+    draw: bool = False,
+) -> None:
     panel = _panel_rect(surface)
     pygame.draw.rect(surface, PANEL_BACKGROUND, panel)
     pygame.draw.rect(surface, PANEL_BORDER, panel, width=2)
@@ -43,6 +49,12 @@ def draw_info_panel(surface: pygame.Surface, square: Square | None) -> None:
     content_height = title.get_height() + 12 + value.get_height()
     if square is not None:
         content_height += 16 + label_font.get_height()
+    if turn is not None:
+        content_height += (
+            16 + label_font.get_height() + 4 + title_font.get_height()
+        )
+    if draw:
+        content_height += 16 + title_font.get_height()
 
     y = panel.y + max(12, (panel.height - content_height) // 2)
     surface.blit(title, (panel.centerx - title.get_width() // 2, y))
@@ -63,3 +75,16 @@ def draw_info_panel(surface: pygame.Surface, square: Square | None) -> None:
         pygame.draw.rect(surface, color, swatch)
         pygame.draw.rect(surface, PANEL_BORDER, swatch, width=1)
         surface.blit(label, (swatch.right + 6, center_y - label.get_height() // 2))
+        y += label_font.get_height() + 16
+
+    if turn is not None:
+        caption = label_font.render("TURN", True, PANEL_TEXT)
+        name = title_font.render(turn.name, True, PANEL_TEXT)
+        surface.blit(caption, (panel.centerx - caption.get_width() // 2, y))
+        y += label_font.get_height() + 4
+        surface.blit(name, (panel.centerx - name.get_width() // 2, y))
+        y += title_font.get_height()
+
+    if draw:
+        result = title_font.render("DRAW", True, PANEL_ALERT)
+        surface.blit(result, (panel.centerx - result.get_width() // 2, y + 16))
